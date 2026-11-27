@@ -20,14 +20,30 @@ function criarApp(musicaDAO) {
         return Number.isSafeInteger(id) && id > 0;
     }
 
-    app.get('/api/musicas', async (req, res, next) => {
-        try {
-            const musicas = await musicaDAO.listarTodas();
-            res.json(musicas.map(function (musica) {
-                return { id: musica.id, nome: musica.nome, artista: musica.artista, totalPartes: musica.totalPartes };
-            }));
-        } catch (erro) { next(erro); }
-    });
+    app.get('/api/musicas', async (req, res) => {
+    console.log("TESTE: rota GET /api/musicas foi chamada");
+
+    try {
+        const musicas = await musicaDAO.listarTodas();
+
+        console.log("TESTE: músicas carregadas:", musicas.length);
+
+        res.json(musicas.map(function (musica) {
+            return {
+                id: musica.id,
+                nome: musica.nome,
+                artista: musica.artista,
+                totalPartes: musica.totalPartes
+            };
+        }));
+    } catch (erro) {
+        console.error("ERRO REAL AO LISTAR MÚSICAS:", erro);
+
+        res.status(500).json({
+            erro: erro.message
+        });
+    }
+});
 
     app.get('/api/musicas/:id', async (req, res, next) => {
         try {
@@ -90,15 +106,20 @@ function criarApp(musicaDAO) {
     });
 
     app.use(function (erro, req, res, next) {
-        if (erro.type === 'entity.parse.failed') {
-            return res.status(400).json({ erro: 'JSON inválido no corpo da requisição' });
-        }
-        if (erro.type === 'entity.too.large') {
-            return res.status(413).json({ erro: 'Corpo da requisição muito grande' });
-        }
-        console.error('Falha na API:', erro.message);
-        res.status(500).json({ erro: 'Não foi possível concluir a operação' });
-    });
+    console.log("ENTREI NO MIDDLEWARE DE ERRO!");
+
+    if (erro.type === 'entity.parse.failed') {
+        return res.status(400).json({ erro: 'JSON inválido no corpo da requisição' });
+    }
+
+    if (erro.type === 'entity.too.large') {
+        return res.status(413).json({ erro: 'Corpo da requisição muito grande' });
+    }
+
+    console.error('Falha na API:', erro);
+
+    res.status(500).json({ erro: erro.message });
+});
     return app;
 }
 
